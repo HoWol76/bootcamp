@@ -64,7 +64,15 @@ impl JiraDatabase {
     pub fn delete_story(&self, epic_id: u32, story_id: u32) -> Result<()> {
         let mut db_state = self.database.read_db()?;
         if let Some(epic) = db_state.epics.get_mut(&epic_id) {
+            let len_before = epic.stories.len();
             epic.stories.retain(|s| *s != story_id);
+            if epic.stories.len() == len_before {
+                // nothing was removed, story_id does not belong to epic
+                return Err(anyhow!(format!(
+                    "delete_story called with incorrect pair of epic_id ({}) and story_id ({})",
+                    epic_id, story_id
+                )));
+            }
         } else {
             return Err(anyhow!(format!(
                 "delete story called with invalid epic_id {}",
