@@ -1,14 +1,15 @@
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
-// TODO: derive the appropriate traits
+#[derive(Serialize, Deserialize)]
 pub enum Status {
     Open,
     InProgress,
     Resolved,
-    Closed
+    Closed,
 }
 
-// TODO: derive the appropriate traits
+#[derive(Serialize, Deserialize)]
 pub struct Epic {
     pub name: String,
     pub description: String,
@@ -22,12 +23,12 @@ impl Epic {
             name,
             description,
             status: Status::Open,
-            stories: vec![]
+            stories: vec![],
         }
     }
 }
 
-// TODO: derive the appropriate traits
+#[derive(Serialize, Deserialize)]
 pub struct Story {
     pub name: String,
     pub description: String,
@@ -44,9 +45,9 @@ impl Story {
     }
 }
 
-// TODO: derive the appropriate traits
+#[derive(Serialize, Deserialize)]
 pub struct DBState {
     pub last_item_id: u32,
     pub epics: HashMap<u32, Epic>,
-    pub stories: HashMap<u32, Story>
+    pub stories: HashMap<u32, Story>,
 }
