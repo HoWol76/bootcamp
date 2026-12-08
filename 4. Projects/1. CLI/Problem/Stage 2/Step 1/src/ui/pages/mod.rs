@@ -23,7 +23,7 @@ impl Page for HomePage {
         println!("----------------------------- EPICS -----------------------------");
         println!("     id     |               name               |      status      ");
 
-        // TODO: print out epics using get_column_string(). also make sure the epics are sorted by id
+        // print out epics using get_column_string(). also make sure the epics are sorted by id
         let epics = self.db.read_db()?.epics;
         let keys: Vec<&u32> = epics.keys().sorted().collect();
         for k in keys {
@@ -51,22 +51,12 @@ impl Page for HomePage {
             "q" => Some(Action::Exit),
             "c" => Some(Action::CreateEpic),
             _ => {
-                if let Ok(eid) = input.parse::<u32>() {
-                    if self
-                        .db
-                        .read_db()?
-                        .epics
-                        .keys()
-                        .collect::<Vec<&u32>>()
-                        .contains(&&eid)
-                    {
-                        Some(Action::NavigateToEpicDetail { epic_id: eid })
-                    } else {
-                        None
-                    }
-                } else {
-                    None
-                }
+                let epics = self.db.read_db()?.epics;
+                input
+                    .parse::<u32>()
+                    .ok()
+                    .filter(|epic_id| epics.keys().contains(epic_id))
+                    .map(|epic_id| Action::NavigateToEpicDetail { epic_id })
             }
         };
         Ok(action)
@@ -141,25 +131,15 @@ impl Page for EpicDetail {
                 epic_id: self.epic_id,
             }),
             _ => {
-                if let Ok(sid) = input.parse::<u32>() {
-                    if self
-                        .db
-                        .read_db()?
-                        .stories
-                        .keys()
-                        .collect::<Vec<&u32>>()
-                        .contains(&&sid)
-                    {
-                        Some(Action::NavigateToStoryDetail {
-                            epic_id: self.epic_id,
-                            story_id: sid,
-                        })
-                    } else {
-                        None
-                    }
-                } else {
-                    None
-                }
+                let stories = self.db.read_db()?.stories;
+                input
+                    .parse::<u32>()
+                    .ok()
+                    .filter(|story_id| stories.keys().contains(story_id))
+                    .map(|story_id| Action::NavigateToStoryDetail {
+                        epic_id: self.epic_id,
+                        story_id,
+                    })
             }
         };
         Ok(action)
