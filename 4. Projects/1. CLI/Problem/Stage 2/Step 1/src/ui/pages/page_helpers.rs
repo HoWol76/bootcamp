@@ -1,7 +1,15 @@
 use ellipse::Ellipse;
 
 pub fn get_column_string(text: &str, width: usize) -> String {
-    todo!() // use the truncate_ellipse function from the ellipse crate
+    // todo!() // use the truncate_ellipse function from the ellipse crate
+    let text_len = text.len();
+    if text_len <= width {
+        return format!("{:width$}", text, width = width);
+    }
+    if width <= 3 {
+        return ".".repeat(width);
+    }
+    text.truncate_ellipse(width - 3).into()
 }
 
 #[cfg(test)]
@@ -41,5 +49,5 @@ mod tests {
         assert_eq!(get_column_string(text2, width), "test  ".to_owned());
         assert_eq!(get_column_string(text3, width), "testme".to_owned());
         assert_eq!(get_column_string(text4, width), "tes...".to_owned());
-    } 
+    }
 }
