@@ -16,7 +16,7 @@ pub struct QuestionsDaoImpl {
 
 impl QuestionsDaoImpl {
     pub fn new(db: PgPool) -> Self {
-        todo!() // return an instance of QuestionsDaoImpl
+        Self { db }
     }
 }
 
@@ -32,14 +32,24 @@ impl QuestionsDao for QuestionsDaoImpl {
         // ```
         // If executing the query results in an error, map that error to
         // the`DBError::Other` error and early return from this function.
-        let record = todo!();
+        let record = sqlx::query!(
+            "
+            INSERT INTO questions ( title, description )
+            VALUES ( $1, $2 )
+            RETURNING *;",
+            question.title,
+            question.description
+        )
+        .fetch_one(&self.db)
+        .await
+        .map_err(|e| DBError::Other(Box::new(e)))?;
 
         // Populate the QuestionDetail fields using `record`.
         Ok(QuestionDetail {
-            question_uuid: todo!(),
-            title: todo!(),
-            description: todo!(),
-            created_at: todo!(),
+            question_uuid: record.question_uuid.into(),
+            title: record.title.into(),
+            description: record.description.into(),
+            created_at: record.created_at.to_string(),
         })
     }
 
@@ -49,15 +59,21 @@ impl QuestionsDao for QuestionsDaoImpl {
         //
         // If `parse_str` returns an error, map the error to a `DBError::InvalidUUID` error
         // and early return from this function.
-        let uuid = todo!();
+        let uuid = sqlx::types::Uuid::try_parse(&question_uuid)
+            .map_err(|_| DBError::InvalidUUID(question_uuid))?;
 
-        // TODO: Make a database query to delete a question given the question uuid.
+        // Make a database query to delete a question given the question uuid.
         // Here is the SQL query:
         // ```
         // DELETE FROM questions WHERE question_uuid = $1
         // ```
         // If executing the query results in an error, map that error
         // to a `DBError::Other` error and early return from this function.
+
+        let _ = sqlx::query!("DELETE FROM questions WHERE question_uuid = $1", uuid)
+            .execute(&self.db)
+            .await
+            .map_err(|e| DBError::Other(Box::new(e)))?;
 
         Ok(())
     }
@@ -70,10 +86,21 @@ impl QuestionsDao for QuestionsDaoImpl {
         // ```
         // If executing the query results in an error, map that error
         // to a `DBError::Other` error and early return from this function.
-        let records = todo!();
+        let records = sqlx::query!("SELECT * FROM questions")
+            .fetch_all(&self.db)
+            .await
+            .map_err(|e| DBError::Other(Box::new(e)))?;
 
         // Iterate over `records` and map each record to a `QuestionDetail` type
-        let questions = todo!();
+        let questions = records
+            .into_iter()
+            .map(|rec| QuestionDetail {
+                question_uuid: rec.question_uuid.to_string(),
+                title: rec.title.to_string(),
+                description: rec.description.to_string(),
+                created_at: rec.created_at.to_string(),
+            })
+            .collect::<Vec<QuestionDetail>>();
 
         Ok(questions)
     }
